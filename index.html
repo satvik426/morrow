@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#060607" />
+  <meta name="description" content="Say it, snap it or type it today. Review it tomorrow morning." />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' blob: data: https://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'" />
+  <title>Morrow</title>
+  <script src="./boot.js"></script>
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Morrow" />
+</head>
+<body>
+  <main id="app">
+    <section id="v-capture" class="view" aria-labelledby="cap-title" hidden>
+      <header class="top">
+        <div class="row between">
+          <p class="date" id="greet"></p>
+          <span class="row">
+            <button type="button" id="unload-btn" class="btn ghost small-btn">Wind down</button>
+            <button type="button" id="rediscover" class="btn ghost small-btn" hidden>Rediscover</button>
+          </span>
+        </div>
+        <h1 class="display" id="cap-title">What's on<br />your <em>mind</em>?</h1>
+      </header>
+      <form id="cap-form" class="card capture">
+        <div id="attach" class="attach" hidden></div>
+        <textarea id="cap" rows="2" placeholder="Type a thought. Enter saves." aria-label="New thought" enterkeyhint="done"></textarea>
+        <div class="chips" id="cap-tags" role="group" aria-label="Tag"></div>
+        <div class="row between">
+          <span class="row">
+            <button type="button" id="mic" class="icon-btn" aria-label="Record a voice note" aria-pressed="false" hidden>
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+            </button>
+            <button type="button" id="photo" class="icon-btn" aria-label="Add a photo">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.2a1 1 0 0 0 .8-.4l.9-1.2a1 1 0 0 1 .8-.4h3.6a1 1 0 0 1 .8.4l.9 1.2a1 1 0 0 0 .8.4h1.2A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5Z"/><circle cx="12" cy="12.5" r="3.3"/></svg>
+            </button>
+            <input type="file" id="photo-file" accept="image/*" hidden />
+          </span>
+          <span class="kbd-hint">Enter to save</span>
+          <button class="btn primary" type="submit" id="save-btn">Save</button>
+        </div>
+      </form>
+      <section id="loops" aria-labelledby="loops-h" hidden>
+        <div class="row between section-head">
+          <h2 class="eyebrow" id="loops-h">Still open</h2>
+          <button type="button" id="loops-more" class="btn ghost small-btn" hidden></button>
+        </div>
+        <ul id="loops-list" class="notes"></ul>
+      </section>
+      <div class="row between section-head">
+        <h2 class="eyebrow" id="today-head">Today</h2>
+        <span class="week" id="week" aria-hidden="true"></span>
+      </div>
+      <ul id="today-list" class="notes"></ul>
+    </section>
+
+    <section id="v-timeline" class="view" aria-labelledby="tl-title" hidden>
+      <header class="top"><h1 class="display" id="tl-title">Your <em>notes</em></h1></header>
+      <div id="stats"></div>
+      <input id="search" class="field" type="search" placeholder="Search your notes" aria-label="Search notes" />
+      <div class="chips scroll" id="tl-tags" role="group" aria-label="Filter"></div>
+      <div id="tl"></div>
+    </section>
+
+    <section id="v-habits" class="view" aria-labelledby="hb-title" hidden>
+      <header class="top">
+        <h1 class="display" id="hb-title"><em>Habits</em></h1>
+        <p class="muted">Tap the circle when you've done it today. Missing a day costs you nothing.</p>
+      </header>
+      <ul id="habits" class="notes"></ul>
+    </section>
+
+    <section id="v-settings" class="view" aria-labelledby="st-title" hidden>
+      <header class="top"><h1 class="display" id="st-title">Settings</h1></header>
+      <h2 class="eyebrow section-head">Look and feel</h2>
+      <div class="group">
+        <label class="setting">Theme
+          <select id="set-theme" class="select"><option value="dark">Dark</option><option value="light">Light</option><option value="system">System</option></select>
+        </label>
+        <label class="setting">Blur effects <input type="checkbox" id="set-blur" class="switch" /></label>
+        <label class="setting">Animation speed
+          <select id="set-speed" class="select"><option value="0.5">Fast</option><option value="1">Normal</option><option value="1.6">Relaxed</option><option value="0">Off</option></select>
+        </label>
+      </div>
+      <h2 class="eyebrow section-head">Morning card</h2>
+      <div class="group">
+        <label class="setting">Show after <select id="set-hour" class="select"></select></label>
+        <div class="setting">Review now <button type="button" class="btn" id="open-morning">Open</button></div>
+      </div>
+      <h2 class="eyebrow section-head">Your data</h2>
+      <div class="group">
+        <div class="setting" id="install-row" hidden>Install on this device <button type="button" class="btn" id="install">Install</button></div>
+        <div class="setting">Backup file
+          <span class="row"><button type="button" class="btn" id="export">Export</button><button type="button" class="btn" id="import">Import</button></span>
+        </div>
+        <label class="setting">Connect devices <span class="pill-note">optional</span> <input type="checkbox" id="set-sync" class="switch" /></label>
+        <div id="sync-box"></div>
+      </div>
+      <input type="file" id="import-file" accept="application/json,.json" hidden />
+      <p class="muted small foot">Everything lives on this device and works offline. Connecting is an add-on, never required. Shortcuts: N new note, / search.</p>
+    </section>
+  </main>
+
+  <button id="morning-pill" class="minibar glass" hidden>
+    <span class="art" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="14" r="4"/><path d="M3 18h18M12 4v3M5.5 8l1.5 1.5M18.5 8 17 9.5"/></svg>
+    </span>
+    <span class="mini-text"><strong>Morning card</strong><span id="pill-sub"></span></span>
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+  </button>
+
+  <nav class="nav glass" aria-label="Main">
+    <button data-view="capture" aria-label="Capture" title="Capture (N)">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><span aria-hidden="true">Capture</span>
+    </button>
+    <button data-view="timeline" aria-label="Timeline" title="Timeline (/)">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span aria-hidden="true">Notes</span>
+    </button>
+    <button data-view="habits" aria-label="Habits" title="Habits">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="5"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg><span aria-hidden="true">Habits</span>
+    </button>
+    <button data-view="settings" aria-label="Settings" title="Settings">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span aria-hidden="true">Settings</span>
+    </button>
+  </nav>
+
+  <div id="morning" class="morning" role="dialog" aria-modal="true" aria-labelledby="m-title" hidden>
+    <header class="m-head">
+      <div class="row between">
+        <p class="eyebrow" id="m-count"></p>
+        <span class="row">
+          <button class="icon-btn" id="m-undo" aria-label="Rewind last card" title="Rewind (U)" disabled>
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5M3.5 3.5v5h5"/></svg>
+          </button>
+          <button class="icon-btn" id="m-close" aria-label="Close">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+          </button>
+        </span>
+      </div>
+      <h2 class="display" id="m-title">Good morning</h2>
+      <div class="m-bar" aria-hidden="true"><i id="m-fill"></i></div>
+    </header>
+    <div id="m-stack" class="stack"></div>
+    <div class="m-actions" id="m-actions">
+      <button class="act" data-act="done" title="Left arrow"><span class="ic"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><b id="l-done">Done</b></button>
+      <button class="act" data-act="snooze" title="S or swipe up"><span class="ic"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 2"/></svg></span><b>Later</b></button>
+      <button class="act" data-act="habit" title="H"><span class="ic"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8M20 4v4h-4M20 12a8 8 0 0 1-13.7 5.6L4 16M4 20v-4h4"/></svg></span><b>Habit</b></button>
+      <button class="act main" data-act="keep" title="Right arrow"><span class="ic"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v16l-5-3.5L7 20Z"/></svg></span><b id="l-keep">Keep</b></button>
+    </div>
+    <p class="eyebrow center" id="m-hint">Right to keep. Left when done. Up for later.</p>
+  </div>
+
+  <div id="unload" class="morning unload" role="dialog" aria-modal="true" aria-labelledby="u-title" hidden>
+    <header class="m-head">
+      <div class="row between">
+        <p class="eyebrow" id="u-step"></p>
+        <button class="icon-btn" id="u-x" aria-label="Close">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <div class="m-bar" aria-hidden="true"><i id="u-fill"></i></div>
+    </header>
+    <div id="u-body" class="u-body"></div>
+  </div>
+
+  <div id="sheet-wrap" class="sheet-wrap" hidden>
+    <div class="scrim" id="scrim"></div>
+    <form class="sheet glass" id="sheet" role="dialog" aria-modal="true" aria-label="Edit note">
+      <div id="s-media"></div>
+      <textarea id="s-text" class="field area" rows="3" aria-label="Note text" placeholder="Add a caption"></textarea>
+      <div class="chips" id="s-tags" role="group" aria-label="Tag"></div>
+      <label class="setting flat">Bring back
+        <select id="s-back"></select>
+      </label>
+      <div class="row wrap">
+        <button type="button" class="btn" id="s-done"></button>
+        <button type="button" class="btn" id="s-habit"></button>
+        <button type="button" class="btn ghost danger" id="s-delete">Delete</button>
+      </div>
+      <div class="row end">
+        <button type="button" class="btn ghost" id="s-cancel">Cancel</button>
+        <button class="btn primary">Save</button>
+      </div>
+    </form>
+  </div>
+
+  <div id="toast" class="toast glass" role="status" aria-live="polite"></div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

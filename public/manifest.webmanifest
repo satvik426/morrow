@@ -1,0 +1,20 @@
+{
+  "name": "Morrow",
+  "short_name": "Morrow",
+  "description": "Capture thoughts during the day. Review them the next morning.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#060607",
+  "theme_color": "#060607",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ],
+  "shortcuts": [
+    { "name": "Record a voice note", "short_name": "Voice", "url": "./?new=voice", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
+    { "name": "New note", "short_name": "Note", "url": "./?new=text", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] }
+  ]
+}
