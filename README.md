@@ -1,10 +1,44 @@
-# Morrow
+<p align="center">
+  <img src="public/icon.svg" width="76" alt="Morrow icon">
+</p>
 
-Capture thoughts fast during the day. The next morning, a card stack brings yesterday's notes back so you can keep, finish, snooze or turn them into habits.
+<h1 align="center">Morrow</h1>
 
-An installable, offline-first PWA for Android and Windows. Notes stay on your device; sync is optional.
+<p align="center">
+  Empty your head tonight. <i>Meet it tomorrow.</i>
+</p>
 
-![Screenshots coming soon](docs/screenshot.png)
+<p align="center">
+  <a href="https://satvik426.github.io/morrow/"><b>Open the web app</b></a> &nbsp;·&nbsp;
+  <a href="https://github.com/satvik426/morrow/releases/latest/download/Morrow-android.apk"><b>Download for Android</b></a> &nbsp;·&nbsp;
+  <a href="https://github.com/satvik426/morrow/releases/latest/download/Morrow-Setup-windows.exe"><b>Download for Windows</b></a> &nbsp;·&nbsp;
+  <a href="docs/demo.mp4"><b>Watch the demo</b></a>
+</p>
+
+<p align="center">
+  <a href="docs/demo.mp4"><img src="docs/swipe.webp" width="300" alt="Swiping through yesterday's notes in the morning card"></a>
+</p>
+
+Capture thoughts fast during the day. The next morning, a card stack brings yesterday's notes back so you can keep, finish, snooze or turn them into habits. Before bed, Wind down helps you empty your head and sort what you can actually act on.
+
+Works offline on Android, iPhone, Windows and any browser. No account, no ads, no tracking. Your notes stay on your device.
+
+![Capture, the morning card, Wind down and Habits](docs/screens.jpg)
+
+## Install
+
+| Device | How |
+| --- | --- |
+| **Android** | Download [Morrow-android.apk](https://github.com/satvik426/morrow/releases/latest/download/Morrow-android.apk) and open it. Allow installs from your browser when asked. If Play Protect says "App scan recommended", tap **Scan app**, then **Install**. |
+| **iPhone / iPad** | Open the [web app](https://satvik426.github.io/morrow/) in Safari, tap **Share**, then **Add to Home Screen**. It opens full screen and works offline. |
+| **Windows** | Run [Morrow-Setup-windows.exe](https://github.com/satvik426/morrow/releases/latest/download/Morrow-Setup-windows.exe), or grab the portable exe from [Releases](https://github.com/satvik426/morrow/releases/latest). The exe is not code-signed yet, so SmartScreen may warn: **More info**, then **Run anyway**. |
+| **Any browser** | Open the [web app](https://satvik426.github.io/morrow/). In Chrome or Edge, use **Install app** in the address bar. |
+
+The Android app is signed with one release key. To check a download is genuine, its certificate SHA-256 should be:
+
+```
+3d:bb:c9:e4:31:00:83:23:c2:4c:68:79:4e:3e:ee:75:03:79:1a:46:86:51:2c:ee:f9:5a:67:c5:96:0f:8c:9b
+```
 
 ## Features
 
@@ -59,9 +93,16 @@ Both wrap this same `dist/` build; the service worker is skipped there because t
 - **Android** (Capacitor 8): system bars follow the app theme, the keyboard pushes the bottom bar away while typing, and the release build is minified, not debuggable, has no cleartext traffic and no cloud backup. Permissions are internet (optional sync only) and microphone (voice notes). Release builds come out unsigned; `sign-release.ps1` in the Android project creates your release key on first run (you type the password, it is never stored) and signs the APK and the Play Store bundle (`.aab`). Keep the key file and password backed up: updates must be signed with the same key.
 - **Windows** (Electron): native window buttons over a title bar that matches the theme, remembered size and position, jump-list tasks (New note, Record a voice note), right-click menu with spellcheck, Ctrl+N new note, Ctrl+F search, Ctrl+, settings. Sandboxed, context-isolated, no navigation outside the app, microphone is the only permission granted. Ships as an installer and a portable exe.
 
-A Content-Security-Policy in `index.html` allows only the app's own files plus `https://*.supabase.co` for optional sync; change it if your sync server lives elsewhere.
+## Privacy and security
 
-## Assumptions
+- No analytics, no ads, no third-party scripts. A Content-Security-Policy in `index.html` allows only the app's own files plus `https://*.supabase.co` for optional sync; change it if your sync server lives elsewhere.
+- Notes from an import file or the sync server are checked field by field before they are saved; anything malformed is dropped.
+- A sync sign-in link only works in the browser that asked for it, within an hour, so nobody can send you a link that signs you into their account.
+- The release key and its password never leave the build machine; `.gitignore` blocks key files and `.env` files from the repo.
+
+Found a security problem? Please open a private report under **Security > Report a vulnerability** instead of a public issue.
+
+## Design decisions
 
 - "Yesterday's notes" in the morning card means every note from before today that you have not reviewed yet, so a skipped day is not lost. Snoozed notes come back the next day.
 - A note's day is the device's local date when it was written.
