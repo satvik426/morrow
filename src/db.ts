@@ -37,6 +37,35 @@ export async function putMany(ns: Note[]) {
   await Promise.all([...ns.map(n => tx.store.put(n)), tx.done]);
 }
 
+const TAGS: Tag[] = ['idea', 'insight', 'worry', 'habit', 'task'];
+const STATUSES: Status[] = ['new', 'kept', 'done'];
+const ID = /^[\w-]{1,64}$/;
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+const isDay = (v: unknown): v is string => typeof v === 'string' && DAY.test(v);
+
+// Notes from an import file or the sync server: keep only well-formed fields, drop the rest.
+export function cleanNote(v: any): Note | null {
+  if (!v || typeof v !== 'object' || typeof v.id !== 'string' || !ID.test(v.id) || typeof v.text !== 'string' || !isDay(v.day)) return null;
+  const n: Note = {
+    id: v.id,
+    text: v.text,
+    day: v.day,
+    tag: TAGS.includes(v.tag) ? v.tag : null,
+    status: STATUSES.includes(v.status) ? v.status : 'new',
+    createdAt: num(v.createdAt) ? v.createdAt : Date.now(),
+    updatedAt: num(v.updatedAt) ? v.updatedAt : 0,
+    habit: v.habit === true,
+    ticks: Array.isArray(v.ticks) ? v.ticks.filter(isDay) : [],
+  };
+  if (v.kind === 'voice' || v.kind === 'image') n.kind = v.kind;
+  if (num(v.dur)) n.dur = v.dur;
+  if (Array.isArray(v.wave) && v.wave.length <= 512 && v.wave.every(num)) n.wave = v.wave;
+  if (isDay(v.snoozeUntil)) n.snoozeUntil = v.snoozeUntil;
+  if (v.deleted === true) n.deleted = true;
+  return n;
+}
+
 const pad = (n: number) => String(n).padStart(2, '0');
 export const dayKey = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 export const dayDate = (day: string) => {

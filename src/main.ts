@@ -1,7 +1,7 @@
 import './style.css';
 import '@fontsource/instrument-serif/latin-400.css';
 import '@fontsource/instrument-serif/latin-400-italic.css';
-import { allNotes, putNote, putMany, getMedia, putMedia, dayKey, dayDate, addDays, type Note, type Tag } from './db';
+import { allNotes, putNote, putMany, getMedia, putMedia, dayKey, dayDate, addDays, cleanNote, type Note, type Tag } from './db';
 import { settings, saveSettings, applySettings } from './settings';
 import { canRecord, startRecording, compressImage, hydrate, imgTag, voiceHTML, togglePlay, stopPlayback, setTemp, adoptTemp, clearTemp, fmt } from './media';
 import { enhance, refreshSelects } from './select';
@@ -953,13 +953,14 @@ $<HTMLInputElement>('#import-file').onchange = async e => {
   if (!file) return;
   try {
     const data = JSON.parse(await file.text());
-    const list: Note[] = Array.isArray(data) ? data : data.notes;
-    if (!Array.isArray(list)) throw 0;
+    const raw: unknown[] = Array.isArray(data) ? data : data.notes;
+    if (!Array.isArray(raw)) throw 0;
     const have = new Map(notes.map(n => [n.id, n]));
     const now = Date.now();
-    const fresh = list
-      .filter(n => n && typeof n.id === 'string' && typeof n.text === 'string' && typeof n.day === 'string' && (have.get(n.id)?.updatedAt ?? -1) < n.updatedAt)
-      .map(n => ({ ...n, ticks: n.ticks ?? [], habit: !!n.habit, updatedAt: now }));
+    const fresh = raw
+      .map(cleanNote)
+      .filter((n): n is Note => !!n && (have.get(n.id)?.updatedAt ?? -1) < n.updatedAt)
+      .map(n => ({ ...n, updatedAt: now }));
     for (const n of fresh) {
       const u = n.kind && data.media?.[n.id];
       if (typeof u === 'string' && u.startsWith('data:')) await putMedia(n.id, await (await fetch(u)).blob());
@@ -1085,11 +1086,12 @@ async function init() {
   applySettings();
   document.querySelectorAll<HTMLSelectElement>('select').forEach(enhance);
   navigator.storage?.persist?.();
-  if (sync.captureAuthRedirect()) {
+  const signin = sync.captureAuthRedirect();
+  if (signin === 'ok') {
     settings.sync = true;
     saveSettings();
     toast('Connected. Syncing.');
-  }
+  } else if (signin === 'refused') toast('Open the sign-in link on the device where you asked for it.');
   notes = await allNotes();
   chips($('#cap-tags'), null, CAP_TAGS);
   chips($('#tl-tags'), null, FILTERS);
@@ -1124,7 +1126,5 @@ async function init() {
   addEventListener('online', () => doSync());
   // Installed builds (Android, Windows) ship their files locally; the offline cache is only for the web version.
   if ('serviceWorker' in navigator && import.meta.env.PROD && !native && !desktop) navigator.serviceWorker.register('./sw.js').catch(() => {});
-  // stop Safari from evicting notes when storage is low
-  if (!native && !desktop) navigator.storage?.persist?.().catch(() => {});
 }
 init();

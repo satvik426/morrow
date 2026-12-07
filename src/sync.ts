@@ -1,4 +1,4 @@
-import { allNotes, putMany, type Note } from './db';
+import { allNotes, putMany, cleanNote, type Note } from './db';
 
 const URL_ = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
@@ -14,12 +14,20 @@ const setSession = (s: Session | null) => {
 };
 export const signedIn = () => !!session;
 
-export function captureAuthRedirect() {
-  if (!location.hash.includes('access_token=')) return false;
+// A sign-in link only counts if this browser asked for it in the last hour,
+// so someone can't send you a link that signs you into their account.
+const AK = 'morrow.signin';
+
+export function captureAuthRedirect(): 'ok' | 'refused' | null {
+  if (!location.hash.includes('access_token=')) return null;
   const p = new URLSearchParams(location.hash.slice(1));
-  setSession({ access: p.get('access_token')!, refresh: p.get('refresh_token')!, exp: Date.now() + Number(p.get('expires_in') || 3600) * 1000 });
   history.replaceState(null, '', location.pathname + location.search);
-  return true;
+  const asked = Number(localStorage.getItem(AK) || 0);
+  localStorage.removeItem(AK);
+  const access = p.get('access_token'), refresh = p.get('refresh_token');
+  if (!configured || !access || !refresh || Date.now() - asked > 3_600_000) return 'refused';
+  setSession({ access, refresh, exp: Date.now() + Number(p.get('expires_in') || 3600) * 1000 });
+  return 'ok';
 }
 
 const authPost = (path: string, body: object) =>
@@ -28,6 +36,7 @@ const authPost = (path: string, body: object) =>
 export async function sendMagicLink(email: string) {
   const r = await authPost(`otp?redirect_to=${encodeURIComponent(location.origin + location.pathname)}`, { email, create_user: true });
   if (!r.ok) throw new Error((await r.json().catch(() => ({}))).msg || `Could not send link (${r.status})`);
+  localStorage.setItem(AK, String(Date.now()));
 }
 
 export function signOut() {
@@ -68,10 +77,13 @@ async function run() {
   let cursor = localStorage.getItem(CK) || '1970-01-01T00:00:00Z';
   const remote: Note[] = [];
   for (;;) {
-    const rows: { data: Note; synced_at: string }[] = await (
+    const rows: { data: unknown; synced_at: string }[] = await (
       await rest(`notes?select=data,synced_at&synced_at=gt.${encodeURIComponent(cursor)}&order=synced_at&limit=1000`)
     ).json();
-    remote.push(...rows.map(r => r.data));
+    for (const r of rows) {
+      const n = cleanNote(r.data);
+      if (n) remote.push(n);
+    }
     if (rows.length) cursor = rows[rows.length - 1].synced_at;
     if (rows.length < 1000) break;
   }
