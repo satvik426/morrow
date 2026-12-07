@@ -1,4 +1,4 @@
-const CACHE = 'morrow-v3';
+const CACHE = 'morrow-v4';
 
 async function cacheShell() {
   const cache = await caches.open(CACHE);
@@ -45,13 +45,22 @@ self.addEventListener('fetch', e => {
     );
     return;
   }
+  // Hashed build files never change, so the cached copy is always right.
+  // Everything else (boot.js, manifests, icons) is served from cache and refreshed in the background.
+  const hashed = new URL(req.url).pathname.includes('/assets/');
   e.respondWith(
-    caches.match(req).then(hit => hit || fetch(req).then(res => {
-      if (res.ok) {
-        const copy = res.clone();
-        caches.open(CACHE).then(c => c.put(req, copy));
-      }
-      return res;
-    })),
+    caches.match(req).then(hit => {
+      if (hit && hashed) return hit;
+      const update = fetch(req).then(res => {
+        if (res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE).then(c => c.put(req, copy));
+        }
+        return res;
+      });
+      if (!hit) return update;
+      update.catch(() => {});
+      return hit;
+    }),
   );
 });

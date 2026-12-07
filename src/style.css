@@ -53,6 +53,13 @@
   color-scheme: light;
 }
 [data-blur=false] { --glass-blur: none; --glass: var(--surface); }
+/* full screen on Android: the system bars are hidden, so keep clear of the camera cutout and the swipe-up zone */
+@media (display-mode: fullscreen) {
+  :root {
+    --sat: max(env(safe-area-inset-top, 0px), 12px);
+    --sab: max(env(safe-area-inset-bottom, 0px), 10px);
+  }
+}
 @media (prefers-reduced-motion: reduce) { :root { --speed: 0 !important; } }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; }
